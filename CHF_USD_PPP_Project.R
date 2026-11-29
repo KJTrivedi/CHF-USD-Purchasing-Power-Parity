@@ -59,7 +59,7 @@ ppp$I_US <- c(NA, diff(log(ppp$CPI_US)))
 ppp$I_SWIT <- c(NA, diff(log(ppp$CPI_SWIT)))
 
 # Inflation differential
-ppp$Inflation_Diff <- ppp$I_US - ppp$I_SWIT
+ppp$Inflation_Diff <- ppp$I_SWIT - ppp$I_US
 
 # Remove missing values for the PPP regression
 ppp_clean <- ppp[
