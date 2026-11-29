@@ -30,7 +30,7 @@ The sample rejects the baseline monthly relative PPP restrictions. The augmented
 
 The existing script prompts for the CSV with `file.choose()`. It uses the R packages `strucchange`, `sandwich`, `lmtest` and `forecast`; the script includes an installation command. Execute it in an R session after obtaining the authorized data.
 
-**Reproduction status:** The source code is shared as an original research artifact and has not been independently re-executed or certified to reproduce every published statistic in this repository. In particular, the original script defines the inflation differential as US minus Swiss inflation, while the final presentation expresses its theoretical equation with Swiss minus US inflation. This sign convention must be reconciled before claiming end-to-end reproducibility. The quote is CHF per USD.
+**Reproduction status:** The source code is shared as an original research artifact and has not been independently re-executed or certified to reproduce every published statistic in this repository. The script now defines the inflation differential as Swiss minus US inflation, consistent with the final presentation and the CHF-per-USD quote. This change has not been independently re-executed, so end-to-end reproducibility and reported statistics remain unverified.
 
 ## Methodological limitations
 
@@ -40,7 +40,7 @@ The existing script prompts for the CSV with `file.choose()`. It uses the R pack
 
 ## Next steps
 
-1. Reconcile the PPP exchange-rate and inflation sign conventions throughout code, figures and interpretation.
+1. Rerun the revised script and confirm the PPP coefficients, figures and reported statistics against the final presentation.
 2. Move variable selection entirely inside the training sample.
 3. Rerun the complete workflow and compare independently reproducible forecast errors.
 
