@@ -41,7 +41,7 @@ Three monthly series are downloaded once and saved as local CSV snapshots under 
 
 Sources: [EXSZUS](https://fred.stlouisfed.org/series/EXSZUS), [CPIAUCNS](https://fred.stlouisfed.org/series/CPIAUCNS), [Swiss HICP](https://fred.stlouisfed.org/series/CP0000CHM086NEST).
 
-The Swiss HICP series begins in December 2004. With a 12-month inflation calculation and a further two-month predictor lag, the first usable model observation is expected around February 2006. This means the first training sample is materially shorter than the original 1975–2019 class-project sample. The script reports the actual count after download and validation.
+The Swiss HICP series begins in December 2004. It is a public-data proxy, not necessarily the exact Swiss CPI series used in the class project. With a 12-month inflation calculation and a further two-month predictor lag, the first usable model observation is expected around February 2006. This means the first training sample is materially shorter than the original 1975–2019 class-project sample. The script reports the actual count after download and validation.
 
 Phase 1 models:
 
@@ -59,7 +59,7 @@ Phase 2 ports the selected model from the original saved R script:
 ret ~ Inflation_Diff + Mkt_RF + USD_Change + Oil_Change + Gold_Change
 ```
 
-The original class-project definitions are preserved:
+The course CSV is the instructor-provided `ppp_m.csv` referenced in the course materials: [course data URL](http://www.bauer.uh.edu/rsusmel/4397/ppp_m.csv). The course materials label the data for private use and not for posting or sharing online, so the file is a local input only and is not included in this repository. The original class-project definitions are preserved:
 
 - `Inflation_Diff`: one-month Swiss CPI log inflation minus one-month U.S. CPI log inflation.
 - `Mkt_RF`: used in the units supplied in the course dataset.
