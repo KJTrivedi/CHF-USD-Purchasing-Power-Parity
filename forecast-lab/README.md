@@ -1,102 +1,72 @@
-# CHF/USD Forecast Lab
+# CHF/USD Forecast Lab — Python
 
-A reproducible extension of the original CHF/USD Purchasing Power Parity project. The lab tests whether lagged inflation information or a small macro specification improves one-month-ahead forecasts relative to a no-change random walk.
+This is the **Python version** of the forecasting extension to the original CHF/USD Purchasing Power Parity research. It compares a lagged PPP-only model, a small lagged macro model, and a no-change random walk on the same expanding-window, one-month-ahead test period.
 
-**Project:** `chf-usd-forecast-lab`
-**Forecast target:** monthly log change in EXSZUS, quoted as Swiss francs per U.S. dollar.
-**Estimation:** expanding window, refit before each forecast.
-**Validation:** January 2020–April 2026 (76 monthly forecasts).
-**Language:** base R; no packages or API key required.
+**Target:** Monthly log change in [EXSZUS](https://fred.stlouisfed.org/series/EXSZUS), **CHF per U.S. dollar**. Positive log change means CHF depreciation relative to USD.
 
-## Project setup
+**Forecast evaluation:** January 2020–April 2026, **76 monthly forecasts**. The first model is fitted using data through December 2019; models are re-estimated with each subsequent month.
 
-1. Open `chf-usd-forecast-lab.Rproj` in RStudio.
-2. Confirm the project root is the working directory.
-3. Run Phase 1:
+## Getting started (Python)
 
-   ```r
-   source("R/01_build_data.R")
-   source("R/02_walk_forward.R")
-   ```
+Requirements: Python 3.10 or later, internet access for the first FRED download, and the Python packages in `requirements.txt`.
 
-4. For Phase 2, place your authorized course copy of `ppp_m.csv` in `data/ppp_m.csv` and run:
+From the **forecast-lab** directory, run:
 
-   ```r
-   source("R/03_phase2_original_macro.R")
-   ```
+```bash
+python -m pip install -r requirements.txt
+python python/01_build_data.py
+python python/02_walk_forward.py
+```
 
-The `data/` and `reports/` folders are created automatically. Raw data, the course file and generated outputs are excluded from Git by `.gitignore`. Keep your local data snapshots and outputs for reproducibility; do not commit the course-provided CSV.
+On Windows, `py` may be substituted for `python`. Run these commands from the `forecast-lab` folder (not the repository's top level).
 
-## Research design
+The first script downloads and **caches** FRED CSV snapshots in `data/raw/`, records SHA-256 hashes and data provenance in `data/source_manifest.csv`, and builds `data/model_input.csv`. Subsequent runs use the local snapshots unless you intentionally remove them. The second script writes the forecasts and scorecard.
 
-### Phase 1 — FRED public-data starter
+## Phase 1: Public-data benchmark
 
-Three monthly series are downloaded once and saved as local CSV snapshots under `data/raw/`:
-
-| Model input | FRED ID | Provider and definition |
+| Input | FRED series | Source |
 | --- | --- | --- |
-| CHF per USD | `EXSZUS` | Board of Governors of the Federal Reserve System; monthly average, Swiss francs per U.S. dollar |
-| U.S. CPI | `CPIAUCNS` | U.S. Bureau of Labor Statistics via FRED |
-| Swiss HICP | `CP0000CHM086NEST` | Eurostat via FRED; monthly total HICP |
+| FX: CHF per USD, monthly average | [EXSZUS](https://fred.stlouisfed.org/series/EXSZUS) | Federal Reserve Board |
+| U.S. CPI | [CPIAUCNS](https://fred.stlouisfed.org/series/CPIAUCNS) | U.S. Bureau of Labor Statistics |
+| Swiss HICP | [CP0000CHM086NEST](https://fred.stlouisfed.org/series/CP0000CHM086NEST) | Eurostat |
 
-Sources: [EXSZUS](https://fred.stlouisfed.org/series/EXSZUS), [CPIAUCNS](https://fred.stlouisfed.org/series/CPIAUCNS), [Swiss HICP](https://fred.stlouisfed.org/series/CP0000CHM086NEST).
+The Swiss HICP series is a public-data proxy, **not necessarily the Swiss CPI used in the class project**. Its shorter availability reduces the training sample; the script prints the first usable observation and initial training count.
 
-The Swiss HICP series begins in December 2004. It is a public-data proxy, not necessarily the exact Swiss CPI series used in the class project. With a 12-month inflation calculation and a further two-month predictor lag, the first usable model observation is expected around February 2006. This means the first training sample is materially shorter than the original 1975–2019 class-project sample. The script reports the actual count after download and validation.
+- **Random walk (RW):** Next month's log exchange-rate change = 0.
+- **PPP:** OLS regression of exchange-rate log changes on Swiss minus U.S. **year-over-year** log inflation, lagged two months.
+- **Macro:** The PPP predictor plus the CHF/USD log change lagged two months.
 
-Phase 1 models:
+The scripts use a conservative `t-2` predictor timing convention. Because FRED offers the **latest vintage**, these are **pseudo-out-of-sample** results, not verified real-time forecasts.
 
-- **Random walk:** forecast the next month's log exchange-rate change as zero.
-- **PPP-only:** `ret ~ infl_diff`, where `infl_diff` is the Swiss-minus-U.S. year-over-year log inflation differential, lagged two months.
-- **Small macro:** `ret ~ infl_diff + fx_lag`, adding the two-month-lagged CHF/USD log change.
+### Phase 1 outputs
 
-A positive `ret` means CHF depreciation against USD because EXSZUS is CHF per USD. The Swiss-minus-U.S. inflation sign is consistent with a theoretical PPP slope of +1 under this quote.
+- `reports/forecasts.csv`: dates, actual changes, and the three predictions
+- `reports/scorecard.csv`: 76-month MAE, MSE, RMSE and relative error metrics
+- `reports/forecast_scorecard.png`: cumulative squared error of PPP and Macro minus RW
+- `reports/training_counts.csv`: expanding-window training sample sizes
 
-### Phase 2 — original selected macro specification
+For the chart, **negative cumulative error difference means the model has less accumulated squared forecast error than RW** through that month. It does not imply a statistically significant advantage.
 
-Phase 2 ports the selected model from the original saved R script:
+## Phase 2: The original five-predictor macro model
 
-```r
+The original saved R script uses:
+```
 ret ~ Inflation_Diff + Mkt_RF + USD_Change + Oil_Change + Gold_Change
 ```
 
-The course CSV is the instructor-provided `ppp_m.csv` referenced in the course materials: [course data URL](http://www.bauer.uh.edu/rsusmel/4397/ppp_m.csv). The course materials label the data for private use and not for posting or sharing online, so the file is a local input only and is not included in this repository. The original class-project definitions are preserved:
+The Python implementation ports these five **feature definitions** from the course CSV, shifts each feature **two months before the forecast target**, and refits the model on an expanding sample. It also includes `OriginalPPP` (original monthly CPI inflation differential alone) as a useful control.
 
-- `Inflation_Diff`: one-month Swiss CPI log inflation minus one-month U.S. CPI log inflation.
-- `Mkt_RF`: used in the units supplied in the course dataset.
-- `USD_Change`: log change in `TWEX_BROAD`.
-- `Oil_Change`: log change in `Crude_WTI_Oil`.
-- `Gold_Change`: log change in `Gold`.
+Phase 2 uses exactly the **same FRED target returns and the same 76 forecast dates as Phase 1**; it does not silently drop test months. The older reported full-sample model fit and earlier forecasting results are **not** treated as valid performance estimates for this new study.
 
-All five predictors are lagged two months relative to the target month. Phase 2 also fits an **original-PPP-only** model using the same original inflation feature. That control helps isolate whether adding the market and commodity variables improves on the original inflation specification.
+Place an **authorized local** copy of the instructor-provided `ppp_m.csv` in `forecast-lab/data/ppp_m.csv`. The instructor's course materials describe this data as private-use material, so it is intentionally **not committed to the repository**.
 
-The Phase 2 model uses the Phase 1 EXSZUS target returns and exactly the same 76 forecast months. It therefore compares predictors on a common target and test window. It does not silently drop months: it stops if required test-month predictors are missing.
+Then run:
 
-**Important distinction:** Phase 1 uses a two-month-lagged year-over-year HICP/CPI inflation differential. Phase 2 preserves the original class model's two-month-lagged one-month CPI inflation differential. The Phase 2 original-PPP control makes the effect of adding its other macro variables easier to assess, but the Phase 1 and Phase 2 PPP inputs are not identical.
+```bash
+python python/03_phase2_original_macro.py
+```
 
-## Availability and look-ahead rules
-
-- Every predictor used for target month `t` is shifted back two monthly observations, to `t-2`.
-- The first forecast is January 2020, with estimation data ending December 2019.
-- Each subsequent forecast refits the model using an expanding window that ends before the target month.
-- FRED downloads are latest-vintage observations, not historical real-time vintages. The results are therefore **pseudo-out-of-sample**, not a fully real-time simulation.
-- A two-month lag is a conservative timing convention, not proof of actual release availability. Verify release dates and historical vintages before describing results as real-time forecasts.
-- Phase 2's course dataset is not redistributed in this repository. Its original provider/vintage documentation should be checked against the course source before making stronger data-provenance claims.
-
-Do not choose models or tune specifications after inspecting the 2020–2026 test results and then reuse that same period as independent validation. If you revise the models after seeing the scorecard, reserve a new untouched test period or use nested/rolling validation.
-
-## Outputs
-
-Phase 1:
-
-- `data/raw/*.csv`: locally retained source snapshots.
-- `data/source_manifest.csv`: provider, URL, local file timestamp and MD5 for each snapshot.
-- `data/model_input.csv`: aligned monthly target and Phase 1 predictors.
-- `reports/forecasts.csv`: 76 one-month-ahead forecasts.
-- `reports/scorecard.csv`: MAE, MSE, RMSE and relative error metrics.
-- `reports/forecast_scorecard.png`: cumulative squared-error difference versus the random walk.
-- `reports/training_counts.csv`: expanding training-window sizes.
-
-Phase 2 adds:
+### Phase 2 outputs
 
 - `reports/phase2_forecasts.csv`
 - `reports/combined_forecasts.csv`
@@ -104,10 +74,24 @@ Phase 2 adds:
 - `reports/combined_forecast_scorecard.png`
 - `reports/phase2_training_counts.csv`
 
-A negative cumulative squared-error difference means the model has accumulated less squared forecast error than the random walk up to that date. It does not by itself establish statistical significance.
+The `combined_scorecard.csv` covers **RW, PPP, Macro, OriginalPPP, OriginalMacro** on the identical test sample.
 
-## Reproducibility notes
+## Important comparability and inference limitations
 
-- The FRED raw CSVs are retained locally after first download. Delete a snapshot manually only if you intentionally want to download a fresh vintage; then rerun `R/01_build_data.R`.
-- `ppp_m.csv` is course-provided material. Keep it local and follow the instructor's private-use restrictions; do not commit it to this public repository.
-- No results are claimed in advance. Run the scripts and inspect the 76-month scorecards before drawing conclusions.
+1. **Phase 1 inflation ≠ Phase 2 inflation.** Phase 1 uses year-over-year Swiss HICP minus U.S. CPI; Phase 2 uses the original class dataset's one-month Swiss CPI minus U.S. CPI log inflation.
+2. A two-month publication lag is a conservative assumption, not verified release-time availability. Confirm **release calendars and historical data vintages** before describing the experiment as real-time.
+3. Estimation uses only observations **before** the target month; each target month's predictors are lagged by two months.
+4. Do not choose or revise models after inspecting the January 2020–April 2026 scorecard and then reuse that period as an independent validation set. Establish a new untouched holdout if you change the specifications.
+5. No model performance numbers are asserted in this README. Run and audit the scripts first.
+
+## Legacy R version
+
+The original RStudio implementation remains in `R/` as a **legacy reference**. For this forecast lab, use the Python scripts in `python/`. The original course PPP analysis remains separately available in the repository root.
+
+## Running checklist
+
+1. Run `python/01_build_data.py` and verify the FRED snapshots and complete input months.
+2. Run `python/02_walk_forward.py` and confirm **all three models have 76 forecasts**.
+3. Inspect `reports/scorecard.csv` and `reports/forecast_scorecard.png`.
+4. Add your local course CSV and run `python/03_phase2_original_macro.py`.
+5. Inspect `reports/combined_scorecard.csv` and the combined chart. Explain the relative error metrics without claiming statistical significance from ranking alone.
