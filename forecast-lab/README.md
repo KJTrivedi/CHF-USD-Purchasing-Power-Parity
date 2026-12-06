@@ -95,3 +95,12 @@ The original RStudio implementation remains in `R/` as a **legacy reference**. F
 3. Inspect `reports/scorecard.csv` and `reports/forecast_scorecard.png`.
 4. Add your local course CSV and run `python/03_phase2_original_macro.py`.
 5. Inspect `reports/combined_scorecard.csv` and the combined chart. Explain the relative error metrics without claiming statistical significance from ranking alone.
+
+## Completed 76-month results (December 2026)
+
+- [Colab notebook — full analysis in Python](CHF_USD_Forecast_Lab_Colab.ipynb) (displays scorecards and plots inline; original R scripts retained as references)
+- [Audited results and limitations](results/README.md)
+- [Five-model scorecard](results/combined_scorecard.csv)
+- [Monthly predictions, January 2020–April 2026](results/combined_forecasts.csv)
+
+**Observed result:** The no-change random walk has the lowest MSE over the 76 common forecast months. The PPP and macro regressions did not beat it on this metric. These are numerical comparisons, not significance-tested claims. The results are pseudo-out-of-sample and include a documented December 2025 last-available-inflation-predictor exception.
