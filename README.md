@@ -109,3 +109,7 @@ This matches the CHF-per-USD quote and a theoretical PPP slope of +1.
 3. Rerun the complete workflow and compare independently reproducible forecast errors.
 
 **Main takeaway:** Explanatory power on historical financial data is not equivalent to reliable out-of-sample forecasting performance.
+
+## Python Forecast Lab extension (December 2026)
+
+The [CHF/USD Forecast Lab](forecast-lab/README.md) extends the original study with expanding-window one-month-ahead comparisons on **76 months (January 2020–April 2026)**. It includes [a Colab notebook](forecast-lab/CHF_USD_Forecast_Lab_Colab.ipynb), [Python source](forecast-lab/python/), and [results with a methodological audit](forecast-lab/results/README.md). **The no-change random walk had the lowest observed MSE** among the five tested models. No formal significance test has yet been completed; these results are pseudo-out-of-sample and have not been independently rerun from the raw datasets.
